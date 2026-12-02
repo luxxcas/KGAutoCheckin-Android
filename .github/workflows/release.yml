@@ -1,6 +1,6 @@
 name: Release APK
 
-# 自动化发布：推送 v* 形式的 tag（如 v1.0.8）时自动构建 release APK 并发布到 GitHub Releases。
+# 自动化发布：推送 v* 形式的 tag（如 v1.2.0）时自动构建 release APK 并发布到 GitHub Releases。
 # 也支持手动触发（仅构建并上传 artifact，用于验收构建是否可用）。
 on:
   push:
@@ -26,30 +26,30 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      # 签名：release 构建优先使用仓库 Secret DEBUG_KEYSTORE_BASE64（固定密钥 base64）。
+      # 签名：release 构建强制使用仓库 Secret DEBUG_KEYSTORE_BASE64（固定密钥 base64，100 年有效期）。
       # 构建后自动校验产物签名证书指纹，不一致直接失败，杜绝签名漂移的版本流出。
-      # 未配置 Secret 时回退 CI 临时 debug 签名（各版本间不可覆盖升级）。
+      # 任一签名 Secret 缺失时直接构建失败，绝不回退 CI 临时 debug 签名。
       # 密码只经 Secret 运行时注入，源码与日志中均无明文（2026-11-06 安全审计整改，与 Grocool 统一模式）。
-      - name: Restore release keystore (optional)
+      - name: Restore release keystore
         env:
           KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KGAC_KEYSTORE_PASS }}
         run: |
-          if [ -n "$KEYSTORE" ]; then
-            mkdir -p "$HOME/kgac-signing"
-            printf '%s' "$KEYSTORE" | base64 -d > "$HOME/kgac-signing/release.keystore"
-            echo "KGAC_KEYSTORE_PATH=$HOME/kgac-signing/release.keystore" >> "$GITHUB_ENV"
-            if [ -z "$KS_PASS" ]; then
-              echo "::error::KGAC_KEYSTORE_PASS secret not set; fail-fast"
-              exit 1
-            fi
-            printf 'KGAC_KEYSTORE_STORE_PASS=%s\n' "$KS_PASS" >> "$GITHUB_ENV"
-            printf 'KGAC_KEYSTORE_KEY_PASS=%s\n' "$KS_PASS" >> "$GITHUB_ENV"
-            printf 'KGAC_KEYSTORE_ALIAS=%s\n' "androiddebugkey" >> "$GITHUB_ENV"
-            echo "fixed release keystore restored (${#KEYSTORE} chars)"
-          else
-            echo "DEBUG_KEYSTORE_BASE64 secret not set; build falls back to ephemeral debug signing"
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::DEBUG_KEYSTORE_BASE64 secret not set; fail-fast"
+            exit 1
           fi
+          if [ -z "$KS_PASS" ]; then
+            echo "::error::KGAC_KEYSTORE_PASS secret not set; fail-fast"
+            exit 1
+          fi
+          mkdir -p "$HOME/kgac-signing"
+          printf '%s' "$KEYSTORE" | base64 -d > "$HOME/kgac-signing/release.keystore"
+          echo "KGAC_KEYSTORE_PATH=$HOME/kgac-signing/release.keystore" >> "$GITHUB_ENV"
+          printf 'KGAC_KEYSTORE_STORE_PASS=%s\n' "$KS_PASS" >> "$GITHUB_ENV"
+          printf 'KGAC_KEYSTORE_KEY_PASS=%s\n' "$KS_PASS" >> "$GITHUB_ENV"
+          printf 'KGAC_KEYSTORE_ALIAS=%s\n' "androiddebugkey" >> "$GITHUB_ENV"
+          echo "fixed release keystore restored (${#KEYSTORE} chars)"
 
       - name: Build release APK
         run: |
@@ -58,16 +58,12 @@ jobs:
 
       - name: Verify APK signing certificate
         run: |
-          if [ -z "$KGAC_KEYSTORE_PATH" ]; then
-            echo "no fixed keystore configured; skip certificate verification"
-            exit 0
-          fi
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           CERT=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk \
                  | grep -m1 'SHA-256 digest' | grep -oE '[0-9a-fA-F]{64}')
           CERT=$(echo "$CERT" | tr 'A-F' 'a-f')
           echo "APK signer cert sha256: $CERT"
-          EXPECTED="057acf50702929c75c1ef8ab244fe6cd6f8f3c78d3499f4d683b5ddd51b122ca"
+          EXPECTED="4f2eb8d113c15890bc22fd933fa5612444d012c27e52f2c107758dac8d41e4b9"
           if [ "$CERT" != "$EXPECTED" ]; then
             echo "::error::signing certificate mismatch: got $CERT, expected $EXPECTED"
             exit 1
@@ -76,7 +72,11 @@ jobs:
 
       - name: Rename APK (KGAC-vX.Y.Z.apk)
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME#v}"
+          else
+            TAG=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
+          fi
           cp app/build/outputs/apk/release/app-release.apk "KGAC-v${TAG}.apk"
           ls -lh KGAC-v*.apk
 

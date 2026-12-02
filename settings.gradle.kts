@@ -27,5 +27,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KgCheckin"
+rootProject.name = "kgac"
 include(":app")

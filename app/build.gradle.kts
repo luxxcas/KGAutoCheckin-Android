@@ -7,18 +7,17 @@ plugins {
 }
 
 android {
-    namespace = "com.kgcheckin.app"
+    namespace = "com.luxxcas.kgac"
     compileSdk = 36
 
     defaultConfig {
-        // applicationId 与项目名对齐；namespace（代码包结构）保持 com.kgcheckin.app 不变
-        applicationId = "com.kgautocheckin.app"
-        namespace = "com.kgcheckin.app"
+        // 应用身份与代码包名统一为 com.luxxcas.kgac（namespace 在 android 顶层唯一声明）
+        applicationId = "com.luxxcas.kgac"
         minSdk = 26
         // 兼容 Android 8.0 ~ Android 17（API 35/36/37 目标平台均已适配：
         // edge-to-edge、预测性返回、16KB page size 对齐由纯 Kotlin 实现天然满足）
         targetSdk = 36
-        // 1.0.3：应用包名改为 com.kgautocheckin.app（更换应用身份，需卸载旧版重装并重新登录账号）
+        // 1.0.3：应用包名曾改为 com.kgautocheckin.app（更换应用身份，旧版需卸载重装并重新登录）
         // 1.0.4：修复定时闹钟冷启动进程时账号异步加载竞态——杀掉 APP 后到点触发会
         //        误报“暂无已登录账号，跳过本次执行”且不执行签到；现在先等待账号加载完成
         // 1.0.5：架构审计加固（无功能变化）；CI 启用固定签名密钥，此后版本可覆盖安装升级
@@ -29,8 +28,11 @@ android {
         // 1.1.0：定时升级为"时间窗口内每日随机一点"（打散每天同一时刻规律，防风控）；
         //        抽定时刻持久化，开机/打开APP按原值恢复不重抽；错过且当天窗口未结束自动补抽；
         //        旧版单一执行时间自动迁移为窗口起点（默认向后拉长1小时）；打开APP自动对表自愈
-        versionCode = 11
-        versionName = "1.1.0"
+        // 1.2.0：应用 ID / 代码包名统一为 com.luxxcas.kgac，README 与 App 内仓库地址同步为
+        //        当前 GitHub 账号；CI 改用 100 年有效期固定签名。应用身份与签名均变更，
+        //        旧版无法覆盖升级，必须卸载后重装并重新登录账号。
+        versionCode = 12
+        versionName = "1.2.0"
     }
 
     signingConfigs {

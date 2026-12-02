@@ -55,12 +55,14 @@ KgApi                 酷狗接口客户端（签名 / 加密 / 请求重试）
 
 到 [Releases](../../releases) 页面下载 APK 安装，要求 Android 8.0 及以上。
 
+> **升级提示（1.2.0）**：应用 ID 与签名证书已变更，旧版无法直接覆盖安装。请先卸载旧版再安装新包，并重新登录账号；从 1.2.0 起后续版本可正常覆盖升级。
+
 部分机型（MIUI 等）建议在系统设置中将本应用省电策略设为「无限制」并允许自启动，以保证息屏时按时自动执行。
 
 ## 构建
 
 ```bash
-git clone https://github.com/LucasLu-97/KGAutoCheckin-Android.git
+git clone https://github.com/luxxcas/KGAutoCheckin-Android.git
 cd KGAutoCheckin-Android
 gradlew assembleRelease
 ```
@@ -69,13 +71,13 @@ gradlew assembleRelease
 
 ## 自动发布
 
-推送 `v*` 形式的 tag（如 `v1.0.8`）即触发 GitHub Actions 自动构建 release APK 并发布到 [Releases](../../releases)：
+推送 `v*` 形式的 tag（如 `v1.2.0`）即触发 GitHub Actions 自动构建 release APK 并发布到 [Releases](../../releases)：
 
 ```bash
-git tag v1.0.8 && git push origin v1.0.8
+git tag v1.2.0 && git push origin v1.2.0
 ```
 
-流水线签名需要两个仓库 Secret：`DEBUG_KEYSTORE_BASE64`（固定签名密钥的 base64）与 `KGAC_KEYSTORE_PASS`（密钥库密码，运行时经 Secret 注入，源码与日志零明文）。构建脚本通过 `KGAC_KEYSTORE_PATH` 环境变量显式引用密钥文件，并在构建后用 apksigner **自动校验产物签名证书指纹，不一致直接构建失败**，保证所有版本签名一致、App 内更新可直接覆盖安装。已配置密钥库但缺少密码 Secret 时**直接构建失败**（fail-fast，绝不静默回落默认密码）；完全未配置密钥库 Secret 时才回退 CI 临时 debug 签名（版本间不可覆盖升级）。
+流水线签名需要两个仓库 Secret：`DEBUG_KEYSTORE_BASE64`（固定签名密钥的 base64）与 `KGAC_KEYSTORE_PASS`（密钥库密码，运行时经 Secret 注入，源码与日志零明文）。构建脚本通过 `KGAC_KEYSTORE_PATH` 环境变量显式引用密钥文件，并在构建后用 apksigner **自动校验产物签名证书指纹，不一致直接构建失败**，保证后续版本签名一致。任一签名 Secret 缺失时**直接构建失败**（fail-fast，绝不回退临时签名）。1.2.0 更换了应用 ID 与签名证书，旧版必须卸载重装；1.2.0 之后各版本可直接覆盖安装。
 
 ## 隐私说明
 

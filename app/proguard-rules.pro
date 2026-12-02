@@ -3,9 +3,9 @@
 -dontnote kotlinx.serialization.**
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
 -keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
--keep,includedescriptorclasses class com.kgcheckin.app.**$$serializer { *; }
--keepclassmembers class com.kgcheckin.app.** { *** Companion; }
--keepclasseswithmembers class com.kgcheckin.app.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.luxxcas.kgac.**$$serializer { *; }
+-keepclassmembers class com.luxxcas.kgac.** { *** Companion; }
+-keepclasseswithmembers class com.luxxcas.kgac.** { kotlinx.serialization.KSerializer serializer(...); }
 
 # Room
 -keep class * extends androidx.room.RoomDatabase
